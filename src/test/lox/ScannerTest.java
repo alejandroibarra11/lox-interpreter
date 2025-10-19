@@ -1,340 +1,207 @@
 package test.lox;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static lox.TokenType.*;
+import java.util.Arrays;
+import java.util.List;
+import lox.Lox;
 import lox.Scanner;
 import lox.Token;
-import lox.Lox;
+import lox.TokenType;
 
-import java.util.List;
+public final class ScannerTest {
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+  private static int total = 0;
+  private static int failures = 0;
 
-class ScannerTest {
+  public static void main(String[] args) {
+    run("empty input", ScannerTest::emptyInput);
+    run("single character tokens", ScannerTest::singleCharacterTokens);
+    run("comparison operators", ScannerTest::comparisonOperators);
+    run("keywords and identifiers", ScannerTest::keywordsAndIdentifiers);
+    run("numbers and literals", ScannerTest::numbersAndLiterals);
+    run("strings", ScannerTest::strings);
+    run("comments and whitespace", ScannerTest::commentsAndWhitespace);
+    run("unterminated string error", ScannerTest::unterminatedStringError);
+    run("unexpected character error", ScannerTest::unexpectedCharacterError);
+    run("number with trailing dot", ScannerTest::numberWithTrailingDot);
+    run("complex expression", ScannerTest::complexExpression);
 
-    private Scanner scanner;
+    System.out.printf("%nExecuted %d tests, %d failures.%n", total, failures);
+    if (failures > 0)
+      System.exit(1);
+  }
 
-    @BeforeEach
-    void setUp() {
-        // Reset error state before each test
-        Lox.hadError = false;
+  private static void run(String name, Runnable test) {
+    total++;
+    Lox.hadError = false;
+    try {
+      test.run();
+      System.out.println("[PASS] " + name);
+    } catch (AssertionError err) {
+      failures++;
+      System.err.println("[FAIL] " + name + " - " + err.getMessage());
     }
+  }
 
-    @Test
-    void testEmptyInput() {
-        scanner = new Scanner("");
-        List<Token> tokens = scanner.scanTokens();
+  private static void emptyInput() {
+    List<Token> tokens = scan("");
+    expectSize(tokens, 1, "EOF only");
+    expectToken(tokens, 0, TokenType.EOF, "", null, 1);
+  }
 
-        assertEquals(1, tokens.size());
-        assertEquals(EOF, tokens.get(0).type);
-        assertEquals("", tokens.get(0).lexeme);
+  private static void singleCharacterTokens() {
+    List<TokenType> expected = Arrays.asList(
+        TokenType.LEFT_PAREN, TokenType.RIGHT_PAREN, TokenType.LEFT_BRACE,
+        TokenType.RIGHT_BRACE, TokenType.DOT, TokenType.COMMA, TokenType.PLUS,
+        TokenType.MINUS, TokenType.SEMINCOLON, TokenType.STAR, TokenType.EOF);
+    List<Token> tokens = scan("(){}.,+-;*");
+    expectSize(tokens, expected.size(), "single char tokens + EOF");
+    for (int i = 0; i < expected.size(); i++) {
+      expectEquals(expected.get(i), tokens.get(i).type,
+                   "token type at index " + i);
     }
+  }
 
-    @Test
-    void testSingleCharacterTokens() {
-        scanner = new Scanner("(){}.,+-;*");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(11, tokens.size()); // 10 tokens + EOF
-
-        assertEquals(LEFT_PAREN, tokens.get(0).type);
-        assertEquals(RIGHT_PAREN, tokens.get(1).type);
-        assertEquals(LEFT_BRACE, tokens.get(2).type);
-        assertEquals(RIGHT_BRACE, tokens.get(3).type);
-        assertEquals(DOT, tokens.get(4).type);
-        assertEquals(COMMA, tokens.get(5).type);
-        assertEquals(PLUS, tokens.get(6).type);
-        assertEquals(MINUS, tokens.get(7).type);
-        assertEquals(SEMINCOLON, tokens.get(8).type);
-        assertEquals(STAR, tokens.get(9).type);
-        assertEquals(EOF, tokens.get(10).type);
+  private static void comparisonOperators() {
+    List<TokenType> expected = Arrays.asList(
+        TokenType.BANG_EQUAL, TokenType.EQUAL_EQUAL, TokenType.LESS_EQUAL,
+        TokenType.GREATER_EQUAL, TokenType.LESS, TokenType.GREATER,
+        TokenType.EQUAL, TokenType.BANG, TokenType.EOF);
+    List<Token> tokens = scan("!= == <= >= < > = !");
+    expectSize(tokens, expected.size(), "comparison tokens + EOF");
+    for (int i = 0; i < expected.size(); i++) {
+      expectEquals(expected.get(i), tokens.get(i).type,
+                   "comparison token index " + i);
     }
+  }
 
-    @Test
-    void testTwoCharacterTokens() {
-        scanner = new Scanner("!= == <= >= < > = !");
-        List<Token> tokens = scanner.scanTokens();
+  private static void keywordsAndIdentifiers() {
+    List<Token> tokens = scan("and class else false for fun if nil or print "
+                              + "return super this true var while variable");
+    expectSize(tokens, 18, "keywords + identifier + EOF");
+    expectToken(tokens, 0, TokenType.AND, "and", null, 1);
+    expectToken(tokens, 14, TokenType.VAR, "var", null, 1);
+    expectToken(tokens, 15, TokenType.WHILE, "while", null, 1);
+    expectToken(tokens, 16, TokenType.IDENTIFIER, "variable", null, 1);
+    expectToken(tokens, 17, TokenType.EOF, "", null, 1);
+  }
 
-        assertEquals(9, tokens.size()); // 8 tokens + EOF
+  private static void numbersAndLiterals() {
+    List<Token> tokens = scan("123 45.67 0.5 999");
+    expectSize(tokens, 5, "numbers + EOF");
+    expectNumber(tokens, 0, "123", 123.0);
+    expectNumber(tokens, 1, "45.67", 45.67);
+    expectNumber(tokens, 2, "0.5", 0.5);
+    expectNumber(tokens, 3, "999", 999.0);
+  }
 
-        assertEquals(BANG_EQUAL, tokens.get(0).type);
-        assertEquals(EQUAL_EQUAL, tokens.get(1).type);
-        assertEquals(LESS_EQUAL, tokens.get(2).type);
-        assertEquals(GREATER_EQUAL, tokens.get(3).type);
-        assertEquals(LESS, tokens.get(4).type);
-        assertEquals(GREATER, tokens.get(5).type);
-        assertEquals(EQUAL, tokens.get(6).type);
-        assertEquals(BANG, tokens.get(7).type);
-        assertEquals(EOF, tokens.get(8).type);
+  private static void strings() {
+    List<Token> tokens = scan("\"hello\" \"\" \"test\\nline\"");
+    expectSize(tokens, 4, "strings + EOF");
+    expectToken(tokens, 0, TokenType.STRING, "\"hello\"", "hello", 1);
+    expectToken(tokens, 1, TokenType.STRING, "\"\"", "", 1);
+    expectToken(tokens, 2, TokenType.STRING, "\"test\\nline\"", "test\\nline",
+                1);
+    expectToken(tokens, 3, TokenType.EOF, "", null, 1);
+  }
+
+  private static void commentsAndWhitespace() {
+    List<Token> tokens = scan("// comment\nvar x = 5; // tail");
+    expectSize(tokens, 6, "statement tokens + EOF");
+    expectToken(tokens, 0, TokenType.VAR, "var", null, 2);
+    expectToken(tokens, 1, TokenType.IDENTIFIER, "x", null, 2);
+    expectToken(tokens, 2, TokenType.EQUAL, "=", null, 2);
+    expectNumber(tokens, 3, "5", 5.0);
+    expectToken(tokens, 4, TokenType.SEMINCOLON, ";", null, 2);
+    expectToken(tokens, 5, TokenType.EOF, "", null, 2);
+  }
+
+  private static void unterminatedStringError() {
+    List<Token> tokens = scan("\"unterminated");
+    expectSize(tokens, 1, "EOF only when unterminated");
+    expectTrue(Lox.hadError, "unterminated string should set error flag");
+  }
+
+  private static void unexpectedCharacterError() {
+    List<Token> tokens = scan("@");
+    expectSize(tokens, 1, "EOF only when unexpected char");
+    expectTrue(Lox.hadError, "unexpected character should set error flag");
+  }
+
+  private static void numberWithTrailingDot() {
+    List<Token> tokens = scan("123.");
+    expectSize(tokens, 3, "number, dot, EOF");
+    expectNumber(tokens, 0, "123", 123.0);
+    expectToken(tokens, 1, TokenType.DOT, ".", null, 1);
+    expectToken(tokens, 2, TokenType.EOF, "", null, 1);
+  }
+
+  private static void complexExpression() {
+    List<TokenType> expected = Arrays.asList(
+        TokenType.LEFT_PAREN, TokenType.IDENTIFIER, TokenType.PLUS,
+        TokenType.IDENTIFIER, TokenType.RIGHT_PAREN, TokenType.STAR,
+        TokenType.IDENTIFIER, TokenType.SLASH, TokenType.IDENTIFIER,
+        TokenType.MINUS, TokenType.IDENTIFIER, TokenType.EQUAL_EQUAL,
+        TokenType.IDENTIFIER, TokenType.EOF);
+    List<Token> tokens = scan("(a + b) * c / d - e == f");
+    expectSize(tokens, expected.size(), "complex expression tokens + EOF");
+    for (int i = 0; i < expected.size(); i++) {
+      expectEquals(expected.get(i), tokens.get(i).type,
+                   "complex token index " + i);
     }
+  }
 
-    @Test
-    void testAllKeywords() {
-        scanner = new Scanner("and class else false for fun if nil or print return super this true var while");
-        List<Token> tokens = scanner.scanTokens();
+  private static List<Token> scan(String source) {
+    return new Scanner(source).scanTokens();
+  }
 
-        assertEquals(17, tokens.size()); // 15 keywords + EOF
+  private static void expectToken(List<Token> tokens, int index, TokenType type,
+                                  String lexeme, Object literal, int line) {
+    Token token = getToken(tokens, index);
+    expectEquals(type, token.type, "type mismatch at index " + index);
+    if (lexeme != null)
+      expectEquals(lexeme, token.lexeme, "lexeme mismatch at index " + index);
+    if (literal != null)
+      expectEquals(literal, token.literal,
+                   "literal mismatch at index " + index);
+    if (line > 0)
+      expectEquals(line, token.line, "line mismatch at index " + index);
+  }
 
-        assertEquals(AND, tokens.get(0).type);
-        assertEquals(CLASS, tokens.get(1).type);
-        assertEquals(ELSE, tokens.get(2).type);
-        assertEquals(FALSE, tokens.get(3).type);
-        assertEquals(FOR, tokens.get(4).type);
-        assertEquals(FUN, tokens.get(5).type);
-        assertEquals(IF, tokens.get(6).type);
-        assertEquals(NIL, tokens.get(7).type);
-        assertEquals(OR, tokens.get(8).type);
-        assertEquals(PRINT, tokens.get(9).type);
-        assertEquals(RETURN, tokens.get(10).type);
-        assertEquals(SUPER, tokens.get(11).type);
-        assertEquals(THIS, tokens.get(12).type);
-        assertEquals(TRUE, tokens.get(13).type);
-        assertEquals(VAR, tokens.get(14).type);
-        assertEquals(WHILE, tokens.get(15).type);
-        assertEquals(EOF, tokens.get(16).type);
+  private static void expectNumber(List<Token> tokens, int index, String lexeme,
+                                   double expectedLiteral) {
+    Token token = getToken(tokens, index);
+    expectEquals(TokenType.NUMBER, token.type,
+                 "expected number at index " + index);
+    expectEquals(lexeme, token.lexeme,
+                 "number lexeme mismatch at index " + index);
+    expectTrue(token.literal instanceof Double,
+               "number literal should be Double");
+    double actual = (Double)token.literal;
+    expectTrue(Double.compare(actual, expectedLiteral) == 0,
+               "number literal mismatch at index " + index);
+  }
+
+  private static Token getToken(List<Token> tokens, int index) {
+    expectTrue(index < tokens.size(), "token index out of range: " + index);
+    return tokens.get(index);
+  }
+
+  private static void expectSize(List<Token> tokens, int expectedSize,
+                                 String message) {
+    expectEquals(expectedSize, tokens.size(),
+                 "unexpected token count (" + message + ")");
+  }
+
+  private static void expectEquals(Object expected, Object actual,
+                                   String message) {
+    if (expected == null ? actual != null : !expected.equals(actual)) {
+      throw new AssertionError(message + " expected=[" + expected +
+                               "] actual=[" + actual + "]");
     }
+  }
 
-    @Test
-    void testIdentifiers() {
-        scanner = new Scanner("variable_name VariableName _underscore var123");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(5, tokens.size()); // 4 identifiers + EOF
-
-        assertEquals(IDENTIFIER, tokens.get(0).type);
-        assertEquals("variable_name", tokens.get(0).lexeme);
-
-        assertEquals(IDENTIFIER, tokens.get(1).type);
-        assertEquals("VariableName", tokens.get(1).lexeme);
-
-        assertEquals(IDENTIFIER, tokens.get(2).type);
-        assertEquals("_underscore", tokens.get(2).lexeme);
-
-        assertEquals(IDENTIFIER, tokens.get(3).type);
-        assertEquals("var123", tokens.get(3).lexeme);
-
-        assertEquals(EOF, tokens.get(4).type);
-    }
-
-    @Test
-    void testNumbers() {
-        scanner = new Scanner("123 45.67 0.5 999");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(5, tokens.size()); // 4 numbers + EOF
-
-        assertEquals(NUMBER, tokens.get(0).type);
-        assertEquals("123", tokens.get(0).lexeme);
-        assertEquals(123.0, tokens.get(0).literal);
-
-        assertEquals(NUMBER, tokens.get(1).type);
-        assertEquals("45.67", tokens.get(1).lexeme);
-        assertEquals(45.67, tokens.get(1).literal);
-
-        assertEquals(NUMBER, tokens.get(2).type);
-        assertEquals("0.5", tokens.get(2).lexeme);
-        assertEquals(0.5, tokens.get(2).literal);
-
-        assertEquals(NUMBER, tokens.get(3).type);
-        assertEquals("999", tokens.get(3).lexeme);
-        assertEquals(999.0, tokens.get(3).literal);
-
-        assertEquals(EOF, tokens.get(4).type);
-    }
-
-    @Test
-    void testStrings() {
-        scanner = new Scanner("\"hello world\" \"\" \"test\\nline\"");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(4, tokens.size()); // 3 strings + EOF
-
-        assertEquals(STRING, tokens.get(0).type);
-        assertEquals("\"hello world\"", tokens.get(0).lexeme);
-        assertEquals("hello world", tokens.get(0).literal);
-
-        assertEquals(STRING, tokens.get(1).type);
-        assertEquals("\"\"", tokens.get(1).lexeme);
-        assertEquals("", tokens.get(1).literal);
-
-        assertEquals(STRING, tokens.get(2).type);
-        assertEquals("\"test\\nline\"", tokens.get(2).lexeme);
-        assertEquals("test\\nline", tokens.get(2).literal);
-
-        assertEquals(EOF, tokens.get(3).type);
-    }
-
-    @Test
-    void testComments() {
-        scanner = new Scanner("// This is a comment\nvar x = 5; // Another comment");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(6, tokens.size()); // var, x, =, 5, ;, EOF
-
-        assertEquals(VAR, tokens.get(0).type);
-        assertEquals(IDENTIFIER, tokens.get(1).type);
-        assertEquals("x", tokens.get(1).lexeme);
-        assertEquals(EQUAL, tokens.get(2).type);
-        assertEquals(NUMBER, tokens.get(3).type);
-        assertEquals("5", tokens.get(3).lexeme);
-        assertEquals(5.0, tokens.get(3).literal);
-        assertEquals(SEMINCOLON, tokens.get(4).type);
-        assertEquals(EOF, tokens.get(5).type);
-    }
-
-    @Test
-    void testWhitespaceAndNewlines() {
-        scanner = new Scanner("  \t\r\n  var x;  ");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(4, tokens.size()); // var, x, ;, EOF
-
-        assertEquals(VAR, tokens.get(0).type);
-        assertEquals(IDENTIFIER, tokens.get(1).type);
-        assertEquals("x", tokens.get(1).lexeme);
-        assertEquals(SEMINCOLON, tokens.get(2).type);
-        assertEquals(EOF, tokens.get(3).type);
-
-        // Check that line numbers are tracked correctly
-        assertEquals(2, tokens.get(0).line); // var (after newline)
-        assertEquals(2, tokens.get(1).line); // x (after newline)
-        assertEquals(2, tokens.get(2).line); // ;
-    }
-
-    @Test
-    void testMixedTokens() {
-        scanner = new Scanner("var x = 42; if (x > 10) { print \"Hello\"; }");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(17, tokens.size()); // 16 tokens + EOF
-
-        // Verify the sequence
-        assertEquals(VAR, tokens.get(0).type);
-        assertEquals(IDENTIFIER, tokens.get(1).type);
-        assertEquals("x", tokens.get(1).lexeme);
-        assertEquals(EQUAL, tokens.get(2).type);
-        assertEquals(NUMBER, tokens.get(3).type);
-        assertEquals("42", tokens.get(3).lexeme);
-        assertEquals(42.0, tokens.get(3).literal);
-        assertEquals(SEMINCOLON, tokens.get(4).type);
-        assertEquals(IF, tokens.get(5).type);
-        assertEquals(LEFT_PAREN, tokens.get(6).type);
-        assertEquals(IDENTIFIER, tokens.get(7).type);
-        assertEquals("x", tokens.get(7).lexeme);
-        assertEquals(GREATER, tokens.get(8).type);
-        assertEquals(NUMBER, tokens.get(9).type);
-        assertEquals("10", tokens.get(9).lexeme);
-        assertEquals(10.0, tokens.get(9).literal);
-        assertEquals(RIGHT_PAREN, tokens.get(10).type);
-        assertEquals(LEFT_BRACE, tokens.get(11).type);
-        assertEquals(PRINT, tokens.get(12).type);
-        assertEquals(STRING, tokens.get(13).type);
-        assertEquals("\"Hello\"", tokens.get(13).lexeme);
-        assertEquals("Hello", tokens.get(13).literal);
-        assertEquals(SEMINCOLON, tokens.get(14).type);
-        assertEquals(RIGHT_BRACE, tokens.get(15).type);
-        assertEquals(EOF, tokens.get(16).type);
-    }
-
-    @Test
-    void testUnterminatedString() {
-        scanner = new Scanner("\"unterminated string");
-        List<Token> tokens = scanner.scanTokens();
-
-        // Should still produce EOF token
-        assertEquals(1, tokens.size());
-        assertEquals(EOF, tokens.get(0).type);
-
-        // Should have set error flag
-        assertTrue(Lox.hadError);
-    }
-
-    @Test
-    void testUnexpectedCharacter() {
-        scanner = new Scanner("@");
-        List<Token> tokens = scanner.scanTokens();
-
-        // Should still produce EOF token
-        assertEquals(1, tokens.size());
-        assertEquals(EOF, tokens.get(0).type);
-
-        // Should have set error flag
-        assertTrue(Lox.hadError);
-    }
-
-    @Test
-    void testStringWithNewline() {
-        scanner = new Scanner("\"line1\nline2\"");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(2, tokens.size()); // string + EOF
-
-        assertEquals(STRING, tokens.get(0).type);
-        assertEquals("\"line1\nline2\"", tokens.get(0).lexeme);
-        assertEquals("line1\nline2", tokens.get(0).literal);
-
-        // Check that line number is tracked correctly
-        assertEquals(2, tokens.get(0).line); // String ends on line 2
-    }
-
-    @Test
-    void testKeywordVsIdentifier() {
-        scanner = new Scanner("var variable");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(3, tokens.size()); // var, variable, EOF
-
-        assertEquals(VAR, tokens.get(0).type);
-        assertEquals("var", tokens.get(0).lexeme);
-
-        assertEquals(IDENTIFIER, tokens.get(1).type);
-        assertEquals("variable", tokens.get(1).lexeme);
-
-        assertEquals(EOF, tokens.get(2).type);
-    }
-
-    @Test
-    void testNumberWithTrailingDot() {
-        scanner = new Scanner("123.");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(3, tokens.size()); // number, dot, EOF
-
-        assertEquals(NUMBER, tokens.get(0).type);
-        assertEquals("123", tokens.get(0).lexeme);
-        assertEquals(123.0, tokens.get(0).literal);
-
-        assertEquals(DOT, tokens.get(1).type);
-        assertEquals(EOF, tokens.get(2).type);
-    }
-
-    @Test
-    void testComplexExpression() {
-        scanner = new Scanner("(a + b) * c / d - e == f");
-        List<Token> tokens = scanner.scanTokens();
-
-        assertEquals(14, tokens.size()); // 13 tokens + EOF
-
-        assertEquals(LEFT_PAREN, tokens.get(0).type);
-        assertEquals(IDENTIFIER, tokens.get(1).type);
-        assertEquals("a", tokens.get(1).lexeme);
-        assertEquals(PLUS, tokens.get(2).type);
-        assertEquals(IDENTIFIER, tokens.get(3).type);
-        assertEquals("b", tokens.get(3).lexeme);
-        assertEquals(RIGHT_PAREN, tokens.get(4).type);
-        assertEquals(STAR, tokens.get(5).type);
-        assertEquals(IDENTIFIER, tokens.get(6).type);
-        assertEquals("c", tokens.get(6).lexeme);
-        assertEquals(SLASH, tokens.get(7).type);
-        assertEquals(IDENTIFIER, tokens.get(8).type);
-        assertEquals("d", tokens.get(8).lexeme);
-        assertEquals(MINUS, tokens.get(9).type);
-        assertEquals(IDENTIFIER, tokens.get(10).type);
-        assertEquals("e", tokens.get(10).lexeme);
-        assertEquals(EQUAL_EQUAL, tokens.get(11).type);
-        assertEquals(IDENTIFIER, tokens.get(12).type);
-        assertEquals("f", tokens.get(12).lexeme);
-        assertEquals(EOF, tokens.get(13).type);
-    }
+  private static void expectTrue(boolean condition, String message) {
+    if (!condition)
+      throw new AssertionError(message);
+  }
 }

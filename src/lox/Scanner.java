@@ -35,9 +35,9 @@ public class Scanner {
     keywords.put("while", WHILE);
   }
 
-  Scanner(String source) { this.source = source; }
+  public Scanner(String source) { this.source = source; }
 
-  List<Token> scanTokens() {
+  public List<Token> scanTokens() {
     while (!isAtEnd()) {
       start = current;
       scanToken();
@@ -97,6 +97,14 @@ public class Scanner {
       if (match('/')) {
         while (peek() != '\n' && !isAtEnd())
           advance();
+      } else if (match('*')) {
+        while (peek() != '*' && peekNext() != '/' && !isAtEnd()) {
+          advance();
+        }
+        if (!isAtEnd()) {
+          advance();
+          advance();
+        }
       } else {
         addToken(SLASH);
       }
@@ -129,7 +137,8 @@ public class Scanner {
 
     String text = source.substring(start, current);
     TokenType type = keywords.get(text);
-    if (type == null) type = IDENTIFIER;
+    if (type == null)
+      type = IDENTIFIER;
 
     addToken(type);
   }

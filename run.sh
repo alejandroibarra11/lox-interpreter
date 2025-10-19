@@ -1,8 +1,15 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-echo "Running LOX LANG 💻"
-javac src/lox/Lox.java
-javac src/lox/Scanner.java
-javac src/lox/Token.java
-javac src/lox/TokenType.java
-java src/lox/Lox $1 $2 $3
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SRC_DIR="${ROOT_DIR}/src/lox"
+BUILD_DIR="${ROOT_DIR}/build/classes"
+
+echo "Building Lox sources..."
+rm -rf "${BUILD_DIR}"
+mkdir -p "${BUILD_DIR}"
+
+javac -d "${BUILD_DIR}" "${SRC_DIR}"/*.java
+
+echo "Starting Lox interpreter..."
+java -cp "${BUILD_DIR}" lox.Lox "$@"
