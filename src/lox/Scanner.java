@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 public class Scanner {
+
   private final String source;
   private final List<Token> tokens = new ArrayList<>();
   private int start = 0;
@@ -68,6 +69,12 @@ public class Scanner {
       break;
     case '.':
       addToken(DOT);
+      break;
+    case '?':
+      addToken(QUESTION_MARK);
+      break;
+    case ':':
+      addToken(COLON);
       break;
     case '-':
       addToken(MINUS);
