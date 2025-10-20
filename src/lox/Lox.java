@@ -10,7 +10,9 @@ import java.nio.file.Paths;
 import java.util.List;
 
 public class Lox {
+  private static final Interpreter interpreter = new Interpreter();
   static public boolean hadError = false;
+  static public boolean hadRuntimeError = false;
 
   public static void main(String args[]) throws IOException {
     if (args.length > 1) {
@@ -28,6 +30,8 @@ public class Lox {
     run(new String(bytes, Charset.defaultCharset()));
     if (hadError)
       System.exit(65);
+    if (hadRuntimeError)
+      System.exit(70);
   }
 
   private static void runPrompt() throws IOException {
@@ -50,10 +54,19 @@ public class Lox {
     Parser parser = new Parser(tokens);
     Expr expression = parser.parse();
 
+
     if (hadError)
       return;
 
-    System.out.println(new AstPrinter().print(expression));
+    AstPrinter astPrinter = new AstPrinter();
+    System.out.println("AST: "+ astPrinter.print(expression));
+    interpreter.interpret(expression);
+  }
+
+  static void runtimeError(RuntimeError error) {
+    System.err.println(error.getMessage() + "\n[line " + error.token.line +
+                       "]");
+    hadRuntimeError = true;
   }
 
   static void error(int line, String message) { report(line, "", message); }
