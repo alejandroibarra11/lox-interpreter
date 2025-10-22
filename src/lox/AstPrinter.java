@@ -1,6 +1,8 @@
 package lox;
 
+import lox.Expr.Assign;
 import lox.Expr.Sequence;
+import lox.Expr.Variable;
 
 class AstPrinter implements Expr.Visitor<String> {
   public static void main(String[] args) {
@@ -14,6 +16,17 @@ class AstPrinter implements Expr.Visitor<String> {
   }
 
   String print(Expr expr) { return expr.accept(this); }
+
+  @Override
+  public String visitVariableExpr(Variable expr) {
+      return parenthesize("variable " + expr.name.lexeme, expr);
+  }
+
+  @Override
+  public String visitAssignExpr(Assign expr) {
+      return parenthesize("assign ", expr);
+  }
+
 
   @Override
   public String visitConditionalExpr(Expr.Conditional expr) {

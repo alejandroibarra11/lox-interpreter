@@ -12,4 +12,7 @@ mkdir -p "${BUILD_DIR}"
 javac -d "${BUILD_DIR}" "${SRC_DIR}"/*.java
 
 echo "Starting Lox interpreter..."
+echo "----------------"
+cat "$@"
+echo "----------------"
 java -cp "${BUILD_DIR}" lox.Lox "$@"

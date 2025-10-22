@@ -7,17 +7,23 @@ import lox.Expr.Conditional;
 import lox.Expr.Grouping;
 import lox.Expr.Sequence;
 import lox.Expr.Unary;
+import lox.Stmt.Block;
 
-class Interpreter implements Expr.Visitor<Object> {
+class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
-  void interpret(Expr expression) {
+  private Environment environment = new Environment();
+
+  void interpret(List<Stmt> statements) {
     try {
-      Object value = evaluate(expression);
-      System.out.println(stringify(value));
+      for (Stmt statement : statements) {
+        execute(statement);
+      }
     } catch (RuntimeError error) {
       Lox.runtimeError(error);
     }
   }
+
+  private void execute(Stmt stmt) { stmt.accept(this); }
 
   private String stringify(Object object) {
     if (object == null)
@@ -31,6 +37,62 @@ class Interpreter implements Expr.Visitor<Object> {
       return text;
     }
     return object.toString();
+  }
+
+
+  void executeBlock(List<Stmt> statements, Environment environment) {
+    Environment previous = this.environment;
+    try {
+      this.environment = environment;
+
+      for (Stmt statement : statements) {
+        execute(statement);
+      }
+    } finally {
+      this.environment = previous;
+    }
+  }
+
+  @Override
+  public Object visitAssignExpr(Expr.Assign expr) {
+    Object value = evaluate(expr.value);
+    environment.assign(expr.name, value);
+    return value;
+  }
+
+  @Override
+  public Void visitBlockStmt(Block stmt) {
+    executeBlock(stmt.statements, new Environment(environment));
+    return null;
+  }
+
+  @Override
+  public Void visitVarStmt(Stmt.Var stmt) {
+    Object value = null;
+    if (stmt.initializer != null) {
+      value = evaluate(stmt.initializer);
+    }
+
+    environment.define(stmt.name.lexeme, value);
+    return null;
+  }
+
+  @Override
+  public Object visitVariableExpr(Expr.Variable expr) {
+    return environment.get(expr.name);
+  }
+
+  @Override
+  public Void visitExpressionStmt(Stmt.Expression stmt) {
+    evaluate(stmt.expression);
+    return null;
+  }
+
+  @Override
+  public Void visitPrintStmt(Stmt.Print stmt) {
+    Object value = evaluate(stmt.expression);
+    System.out.println(stringify(value));
+    return null;
   }
 
   @Override
@@ -94,12 +156,10 @@ class Interpreter implements Expr.Visitor<Object> {
       return (double)left < (double)right;
     case LESS_EQUAL:
       checkNumberOperands(expr.operator, left, right);
-      return (double)left > (double)right;
+      return (double)left <= (double)right;
     case BANG_EQUAL:
-      checkNumberOperands(expr.operator, left, right);
       return !isEqual(left, right);
     case EQUAL_EQUAL:
-      checkNumberOperands(expr.operator, left, right);
       return isEqual(left, right);
     case MINUS:
       checkNumberOperands(expr.operator, left, right);
@@ -119,6 +179,7 @@ class Interpreter implements Expr.Visitor<Object> {
       if (left instanceof String && right instanceof String) {
         return (String)left + (String)right;
       }
+
       if (left instanceof Double || right instanceof Double) {
         return stringify(left) + stringify(right);
       }
@@ -145,7 +206,6 @@ class Interpreter implements Expr.Visitor<Object> {
       return (boolean)object;
     return true;
   }
-
 
   private void checkNumberZero(Token operator, Object object, String message) {
     if ((double)object == 0) {

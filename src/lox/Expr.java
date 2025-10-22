@@ -1,7 +1,6 @@
 package lox;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 abstract class Expr {
@@ -17,6 +16,10 @@ abstract class Expr {
     R visitConditionalExpr(Conditional expr);
 
     R visitSequenceExpr(Sequence expr);
+
+    R visitVariableExpr(Variable expr);
+
+    R visitAssignExpr(Assign expr);
   }
 
   static class Binary extends Expr {
@@ -34,40 +37,6 @@ abstract class Expr {
     final Expr left;
     final Token operator;
     final Expr right;
-  }
-
-  static class Sequence extends Expr {
-
-    @Override
-    <R> R accept(Visitor<R> visitor) {
-      return visitor.visitSequenceExpr(this);
-    }
-
-    Sequence(Expr expression) {
-      this.expressions = new ArrayList<Expr>();
-      this.expressions.add(expression);
-    }
-
-    public void appendExpression(Expr expr) { this.expressions.add(expr); }
-
-    final List<Expr> expressions;
-  }
-
-  static class Conditional extends Expr {
-    Conditional(Expr condition, Expr trueExpr, Expr falseExpr) {
-      this.condition = condition;
-      this.trueExpr = trueExpr;
-      this.falseExpr = falseExpr;
-    }
-
-    @Override
-    <R> R accept(Visitor<R> visitor) {
-      return visitor.visitConditionalExpr(this);
-    }
-
-    final Expr condition;
-    final Expr trueExpr;
-    final Expr falseExpr;
   }
 
   static class Grouping extends Expr {
@@ -105,6 +74,67 @@ abstract class Expr {
 
     final Token operator;
     final Expr right;
+  }
+
+  static class Conditional extends Expr {
+    Conditional(Expr condition, Expr trueExpr, Expr falseExpr) {
+      this.condition = condition;
+      this.trueExpr = trueExpr;
+      this.falseExpr = falseExpr;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitConditionalExpr(this);
+    }
+
+    final Expr condition;
+    final Expr trueExpr;
+    final Expr falseExpr;
+  }
+
+  static class Assign extends Expr {
+    Assign(Token name, Expr value) {
+      this.name = name;
+      this.value = value;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitAssignExpr(this);
+    }
+
+    final Token name;
+    final Expr value;
+  }
+
+  static class Sequence extends Expr {
+    Sequence(Expr expression) {
+      this.expressions = new ArrayList<Expr>();
+      expressions.add(expression);
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitSequenceExpr(this);
+    }
+
+    public void appendExpression(Expr expression) {
+      expressions.add(expression);
+    }
+
+    final List<Expr> expressions;
+  }
+
+  static class Variable extends Expr {
+    Variable(Token name) { this.name = name; }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitVariableExpr(this);
+    }
+
+    final Token name;
   }
 
   abstract <R> R accept(Visitor<R> visitor);

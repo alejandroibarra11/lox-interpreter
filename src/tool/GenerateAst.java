@@ -15,10 +15,17 @@ public class GenerateAst {
     }
     String outputDir = args[0];
     defineAst(outputDir, "Expr",
-              Arrays.asList("Binary   : Expr left, Token operator, Expr right",
-                            "Grouping : Expr expression",
-                            "Literal  : Object value",
-                            "Unary    : Token operator, Expr right"));
+              Arrays.asList("Binary      : Expr left, Token operator, Expr right",
+                            "Grouping    : Expr expression",
+                            "Literal     : Object value",
+                            "Unary       : Token operator, Expr right",
+                            "Conditional : Expr condition, Expr trueExpr, Expr falseExpr",
+                            "Sequence    : List<Expr> expressions"
+                            ));
+    defineAst(outputDir, "Stmt", Arrays.asList(
+          "Expression : Expr expression",
+          "Print      : Expr expression"
+          ));
   }
 
   private static void defineAst(String outputDir, String baseName,
