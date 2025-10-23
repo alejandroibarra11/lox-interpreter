@@ -14,17 +14,23 @@ public class GenerateAst {
       System.exit(64);
     }
     String outputDir = args[0];
-    defineAst(outputDir, "Expr",
-              Arrays.asList("Binary      : Expr left, Token operator, Expr right",
-                            "Grouping    : Expr expression",
-                            "Literal     : Object value",
-                            "Unary       : Token operator, Expr right",
-                            "Conditional : Expr condition, Expr trueExpr, Expr falseExpr",
-                            "Sequence    : List<Expr> expressions"
-                            ));
+    // defineAst(outputDir, "Expr",
+    //           Arrays.asList("Binary      : Expr left, Token operator, Expr right",
+    //                         "Grouping    : Expr expression",
+    //                         "Literal     : Object value",
+    //                         "Unary       : Token operator, Expr right",
+    //                         "Conditional : Expr condition, Expr trueExpr, Expr falseExpr",
+    //                         "Sequence    : List<Expr> expressions"
+    //                         ));
     defineAst(outputDir, "Stmt", Arrays.asList(
           "Expression : Expr expression",
-          "Print      : Expr expression"
+          "Print      : Expr expression",
+          "Block      : List<Stmt> statements",
+          "Var        : Token name, Expr initializer",
+          "If         : Expr condition, Stmt thenBranch,"+
+                      " Stmt elseBranch",
+          "While      : Expr condition, Stmt body"
+
           ));
   }
 
