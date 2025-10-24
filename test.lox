@@ -1,7 +1,8 @@
-print nil or 2; // "hi".
-print "ASDAS" and nil; // "yes".
+var a = 0;
+var temp;
 
-if (2 == 3 and 2 == 2) {
- print "YES";
+for (var b = 1; a < 10000; b = temp + b) {
+  print a;
+  temp = a;
+  a = b;
 }
-

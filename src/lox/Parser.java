@@ -3,6 +3,7 @@ package lox;
 import static lox.TokenType.*;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 class Parser {
@@ -52,12 +53,67 @@ class Parser {
   private Stmt statement() {
     if (match(PRINT))
       return printStatement();
+    if (match(FOR))
+      return forStatement();
     if (match(LEFT_BRACE))
       return new Stmt.Block(block());
     if (match(IF))
       return ifStatement();
+    if (match(WHILE))
+      return whileStatement();
 
     return expressionStatement();
+  }
+
+  private Stmt forStatement() {
+    consume(LEFT_PAREN, "Expect '(' after 'for'");
+
+    Stmt initializer;
+    if (match(SEMINCOLON)) {
+      initializer = null;
+    } else if (match(VAR)) {
+      initializer = varDeclaration();
+    } else {
+      initializer = expressionStatement();
+    }
+
+    Expr condition = null;
+    if (!check(SEMINCOLON)) {
+      condition = expression();
+    }
+    consume(SEMINCOLON, "Expect ';' after loop condition.");
+
+    Expr increment = null;
+    if (!check(RIGHT_PAREN)) {
+      increment = expression();
+    }
+    consume(RIGHT_PAREN, "Expect ')' after for clauses.");
+
+    Stmt body = statement();
+
+    if (increment != null) {
+      body =
+          new Stmt.Block(Arrays.asList(body, new Stmt.Expression(increment)));
+    }
+
+    if (condition == null)
+      condition = new Expr.Literal(true);
+    body = new Stmt.While(condition, body);
+
+    if (initializer != null) {
+      body = new Stmt.Block(Arrays.asList(initializer, body));
+    }
+
+    return body;
+  }
+
+  private Stmt whileStatement() {
+    consume(LEFT_PAREN, "Expect '(' after 'while'");
+    Expr condition = expression();
+    consume(RIGHT_PAREN, "Expect ')' after 'while'");
+    Stmt body = statement();
+
+    return new Stmt.While(condition, body);
   }
 
   private Stmt ifStatement() {
@@ -166,7 +222,6 @@ class Parser {
 
     return expr;
   }
-
 
   private Expr equality() {
     Expr expr = comparison();

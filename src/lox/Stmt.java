@@ -3,20 +3,18 @@ package lox;
 import java.util.List;
 
 abstract class Stmt {
-  interface Visitor<R> {
+ interface Visitor<R> {
     R visitExpressionStmt(Expression stmt);
-
     R visitPrintStmt(Print stmt);
-
     R visitBlockStmt(Block stmt);
-
     R visitVarStmt(Var stmt);
-
     R visitIfStmt(If stmt);
+    R visitWhileStmt(While stmt);
   }
-
   static class Expression extends Stmt {
-    Expression(Expr expression) { this.expression = expression; }
+    Expression(Expr expression) {
+      this.expression = expression;
+    }
 
     @Override
     <R> R accept(Visitor<R> visitor) {
@@ -25,9 +23,10 @@ abstract class Stmt {
 
     final Expr expression;
   }
-
   static class Print extends Stmt {
-    Print(Expr expression) { this.expression = expression; }
+    Print(Expr expression) {
+      this.expression = expression;
+    }
 
     @Override
     <R> R accept(Visitor<R> visitor) {
@@ -36,9 +35,10 @@ abstract class Stmt {
 
     final Expr expression;
   }
-
   static class Block extends Stmt {
-    Block(List<Stmt> statements) { this.statements = statements; }
+    Block(List<Stmt> statements) {
+      this.statements = statements;
+    }
 
     @Override
     <R> R accept(Visitor<R> visitor) {
@@ -47,7 +47,6 @@ abstract class Stmt {
 
     final List<Stmt> statements;
   }
-
   static class Var extends Stmt {
     Var(Token name, Expr initializer) {
       this.name = name;
@@ -62,7 +61,6 @@ abstract class Stmt {
     final Token name;
     final Expr initializer;
   }
-
   static class If extends Stmt {
     If(Expr condition, Stmt thenBranch, Stmt elseBranch) {
       this.condition = condition;
@@ -78,6 +76,20 @@ abstract class Stmt {
     final Expr condition;
     final Stmt thenBranch;
     final Stmt elseBranch;
+  }
+  static class While extends Stmt {
+    While(Expr condition, Stmt body) {
+      this.condition = condition;
+      this.body = body;
+    }
+
+    @Override
+    <R> R accept(Visitor<R> visitor) {
+      return visitor.visitWhileStmt(this);
+    }
+
+    final Expr condition;
+    final Stmt body;
   }
 
   abstract <R> R accept(Visitor<R> visitor);
