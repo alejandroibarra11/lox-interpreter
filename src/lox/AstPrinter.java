@@ -1,6 +1,7 @@
 package lox;
 
 import lox.Expr.Assign;
+import lox.Expr.Call;
 import lox.Expr.Conditional;
 import lox.Expr.Logical;
 import lox.Expr.Sequence;
@@ -17,8 +18,14 @@ class AstPrinter implements Expr.Visitor<String> {
     System.out.println(new AstPrinter().print(expression));
   }
 
+
   String print(Expr expr) { return expr.accept(this); }
 
+  @Override
+  public String visitCallExpr(Call expr) {
+      // TODO Auto-generated method stub
+      return null;
+  }
   @Override
   public String visitLogicalExpr(Logical expr) {
       // TODO Auto-generated method stub
