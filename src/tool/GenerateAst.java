@@ -32,7 +32,7 @@ public class GenerateAst {
                       " Stmt elseBranch",
           "While      : Expr condition, Stmt body",
           "Function   : Token name, List<Token> params, " +
-                      " List<Stmt> body"
+                      "List<Stmt> body"
 
           ));
   }

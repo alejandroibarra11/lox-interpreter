@@ -78,6 +78,8 @@ class Parser {
       return printStatement();
     if (match(FOR))
       return forStatement();
+    if (match(RETURN))
+        return returnStatement();
     if (match(LEFT_BRACE))
       return new Stmt.Block(block());
     if (match(IF))
@@ -86,6 +88,16 @@ class Parser {
       return whileStatement();
 
     return expressionStatement();
+  }
+
+  private Stmt returnStatement() {
+    Token keyword = previous();
+    Expr value = null;
+    if (!check(SEMINCOLON)) {
+      value = expression();
+    }
+    consume(SEMINCOLON, "Expect ';' after return value.");
+    return new Stmt.Return(keyword, value);
   }
 
   private Stmt forStatement() {

@@ -1,6 +1,17 @@
-fun add(a, b, c) {
-  print a + b + c;
+var a = "global";
+fun showA() {
+  print a;
 }
 
-add(1, 2, 3);
+fun b(par, par2) {
+  for (var i = par; par <= par2; par = par + 1) {
+    print par;
+  }
+}
 
+b(1, 20);
+
+
+showA();
+var a = "block";
+showA();
