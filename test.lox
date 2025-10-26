@@ -1,17 +1,15 @@
-var a = "global";
-fun showA() {
-  print a;
-}
-
-fun b(par, par2) {
-  for (var i = par; par <= par2; par = par + 1) {
-    print par;
+fun makeCounter() {
+  var count = 0;
+   fun counter() {
+    count = count + 1;
+    print count;
   }
+
+  return counter;
 }
 
-b(1, 20);
-
-
-showA();
-var a = "block";
-showA();
+var c1 = makeCounter();
+c1();
+var c2 = makeCounter();
+c2();
+c1();
