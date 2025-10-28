@@ -24,6 +24,7 @@ public class GenerateAst {
     //                         ));
     defineAst(outputDir, "Stmt", Arrays.asList(
           "Expression : Expr expression",
+          "Class      : Toke name, List<Stmt.Function> methods",
           "Print      : Expr expression",
           "Return     : Token keyword, Expr value",
           "Block      : List<Stmt> statements",

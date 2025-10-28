@@ -3,8 +3,10 @@ package lox;
 import lox.Expr.Assign;
 import lox.Expr.Call;
 import lox.Expr.Conditional;
+import lox.Expr.Get;
 import lox.Expr.Logical;
 import lox.Expr.Sequence;
+import lox.Expr.Set;
 import lox.Expr.Variable;
 //implements Expr.Visitor<String>
 class AstPrinter implements Expr.Visitor<String> {
@@ -28,6 +30,18 @@ class AstPrinter implements Expr.Visitor<String> {
   }
   @Override
   public String visitLogicalExpr(Logical expr) {
+      // TODO Auto-generated method stub
+      return null;
+  }
+
+  @Override
+  public String visitSetExpr(Set expr) {
+      // TODO Auto-generated method stub
+      return null;
+  }
+
+  @Override
+  public String visitGetExpr(Get expr) {
       // TODO Auto-generated method stub
       return null;
   }

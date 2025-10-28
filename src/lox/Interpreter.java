@@ -7,11 +7,14 @@ import java.util.Map;
 import lox.Expr.Binary;
 import lox.Expr.Call;
 import lox.Expr.Conditional;
+import lox.Expr.Get;
 import lox.Expr.Grouping;
 import lox.Expr.Logical;
 import lox.Expr.Sequence;
+import lox.Expr.Set;
 import lox.Expr.Unary;
 import lox.Stmt.Block;
+import lox.Stmt.Class;
 import lox.Stmt.Function;
 import lox.Stmt.While;
 
@@ -114,6 +117,35 @@ class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
       globals.assign(expr.name, value);
     }
+    return value;
+  }
+
+  @Override
+  public Void visitClassStmt(Class stmt) {
+    environment.define(stmt.name.lexeme, null);
+    LoxClass klass = new LoxClass(stmt.name.lexeme);
+    environment.assign(stmt.name, klass);
+    return null;
+  }
+
+  @Override
+  public Object visitGetExpr(Get expr) {
+    Object object = evaluate(expr.object);
+    if (object instanceof LoxInstance) {
+      return ((LoxInstance)object).get(expr.name);
+    }
+    throw new RuntimeError(expr.name, "Only instances have properties.");
+  }
+
+  @Override
+  public Object visitSetExpr(Set expr) {
+    Object object = evaluate(expr.object);
+    if (!(object instanceof LoxInstance)) {
+      throw new RuntimeError(expr.name, "Only instances have fields.");
+    }
+
+    Object value = evaluate(expr.value);
+    ((LoxInstance)object).set(expr.name, value);
     return value;
   }
 
